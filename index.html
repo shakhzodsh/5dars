@@ -1,0 +1,149 @@
+<!doctype html>
+<html lang="uz">
+
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>TODO APP</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+</head>
+
+<body class="bg-gray-100 flex items-start justify-center min-h-screen p-8">
+    <div class="w-full max-w-md">
+        <h1 class="text-2xl font-bold text-center mb-6">TODO APP</h1>
+
+        <div class="flex gap-2 mb-4">
+            <input id="todoInput" placeholder="Write a new task..."
+                class="flex-1 px-4 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-400" />
+            <button id="addBtn" class="px-4 py-2 bg-pink-400 hover:bg-pink-500 text-white font-semibold rounded-lg">Add Todo</button>
+        </div>
+
+        <div id="listBox"
+            class="bg-white border rounded-lg shadow divide-y divide-gray-200 max-h-[400px] overflow-y-auto"></div>
+    </div>
+
+    <script>
+        const KEY = 'todo_tailwind_v1';
+        let todos = JSON.parse(localStorage.getItem(KEY) || '[]');
+
+        const listBox = document.getElementById('listBox');
+        const todoInput = document.getElementById('todoInput');
+        const addBtn = document.getElementById('addBtn');
+
+        function uid() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 6); }
+        function save() { localStorage.setItem(KEY, JSON.stringify(todos)); }
+
+        function render() {
+            listBox.innerHTML = '';
+            if (todos.length === 0) {
+                listBox.innerHTML = '<div class="p-4 text-gray-500 text-center">Empty</div>';
+                return;
+            }
+
+            todos.forEach(t => {
+                const row = document.createElement('div');
+                row.className = 'flex items-center justify-between p-3';
+
+                const left = document.createElement('div');
+                left.className = 'flex items-center gap-2 flex-1';
+
+                const titleWrap = document.createElement('div');
+                titleWrap.className = 'flex-1';
+
+                const title = document.createElement('div');
+                title.className = 'text-gray-800';
+                if (t.done) title.classList.add('line-through', 'text-gray-400');
+                title.textContent = t.title;
+                title.addEventListener('dblclick', () => startEdit(t.id, titleWrap));
+
+                titleWrap.appendChild(title);
+                left.appendChild(titleWrap);
+
+                const actions = document.createElement('div');
+                actions.className = 'flex items-center gap-2';
+
+                const cb = document.createElement('input');
+                cb.type = 'checkbox';
+                cb.checked = !!t.done;
+                cb.className = 'w-4 h-4';
+                cb.addEventListener('change', () => toggleDone(t.id));
+
+                const edit = document.createElement('button');
+                edit.className = 'bg-blue-500 hover:bg-blue-600 text-white rounded-md p-2';
+                edit.innerHTML = 'Edit';
+                edit.title = 'Edit';
+                edit.addEventListener('click', () => startEdit(t.id, titleWrap));
+
+                const del = document.createElement('button');
+                del.className = 'bg-purple-600 hover:bg-purple-700 text-white rounded-md p-2';
+                del.innerHTML = 'Delete';
+                del.title = 'Delete';
+                del.addEventListener('click', () => deleteTodo(t.id));
+
+                actions.appendChild(cb);
+                actions.appendChild(edit);
+                actions.appendChild(del);
+
+                row.appendChild(left);
+                row.appendChild(actions);
+                listBox.appendChild(row);
+            });
+
+            save();
+        }
+
+        function addTodo(text) {
+            const v = (text || '').trim();
+            if (!v) return;
+            todos.unshift({ id: uid(), title: v, done: false });
+            todoInput.value = '';
+            render();
+        }
+
+        function deleteTodo(id) {
+            todos = todos.filter(x => x.id !== id);
+            render();
+        }
+
+        function toggleDone(id) {
+            const t = todos.find(x => x.id === id);
+            if (!t) return;
+            t.done = !t.done;
+            render();
+        }
+
+        function startEdit(id, titleWrap) {
+            const t = todos.find(x => x.id === id);
+            if (!t) return;
+            titleWrap.innerHTML = '';
+
+            const input = document.createElement('input');
+            input.value = t.title;
+            input.className = 'px-2 py-1 border rounded w-full';
+
+            input.addEventListener('keydown', (e) => {
+                if (e.key === 'Enter') finish();
+                if (e.key === 'Escape') cancel();
+            });
+            input.addEventListener('blur', finish);
+
+            function finish() {
+                const val = input.value.trim();
+                if (val === '') { deleteTodo(id); return; }
+                t.title = val;
+                render();
+            }
+            function cancel() { render(); }
+
+            titleWrap.appendChild(input);
+            input.focus();
+        }
+
+        addBtn.addEventListener('click', () => addTodo(todoInput.value));
+        todoInput.addEventListener('keydown', (e) => { if (e.key === 'Enter') addTodo(todoInput.value); });
+
+        render();
+    </script>
+</body>
+
+</html>
